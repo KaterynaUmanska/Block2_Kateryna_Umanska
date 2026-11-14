@@ -33,6 +33,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.List;
 
+import org.example.block2.messaging.EmailMessage;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.beans.factory.annotation.Value;
+
 /**
  * Service for purchase record processing operations.
  */
@@ -56,6 +60,10 @@ public class PurchaseRecordService {
     @PersistenceContext
     private EntityManager entityManager;
 
+    private final ApplicationEventPublisher applicationEventPublisher;
+    @Value("${email.notification.recipient}")
+    private String notificationRecipient;
+
     /**
      * Creates a new purchase record.
      *
@@ -78,6 +86,28 @@ public class PurchaseRecordService {
         try {
             PurchaseRecordData saved = purchaseRecordRepository.save(data);
             entityManager.flush();
+
+            applicationEventPublisher.publishEvent(
+                    new EmailMessage(
+                            notificationRecipient,
+                            "New purchase record created",
+                            """
+                            A new purchase record has been created.
+            
+                            Purchase record ID: %d
+                            Order ID: %d
+                            Material: %s
+                            Quantity: %s
+                            """.formatted(
+                                    saved.getId(),
+                                    saved.getOrderId(),
+                                    saved.getMaterial().getName(),
+                                    saved.getQuantity()
+                            ),
+                            "Block2",
+                            saved.getId()
+                    )
+            );
 
             log.info("Successfully saved purchase record with ID: {}", saved.getId());
             return purchaseRecordMapper.toDto(saved);
