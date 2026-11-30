@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.io.Writer;
+import java.util.Locale;
 
 /**
  * Service for generating CSV reports.
@@ -35,6 +36,7 @@ public class CsvReportService {
     ) throws IOException {
 
         writer.write(String.format(
+                Locale.GERMANY,
                 "%d,%s,%s,\"%.2f\"\n",
                 record.getId(),
                 record.getOrderId(),
